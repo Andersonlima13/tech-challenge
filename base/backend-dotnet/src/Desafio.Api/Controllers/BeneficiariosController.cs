@@ -18,28 +18,29 @@ public class BeneficiariosController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Criar([FromBody] Beneficiario beneficiario)
+public async Task<IActionResult> Criar([FromBody] Beneficiario beneficiario)
+{
+    if (beneficiario.Cpf.Length == 11)
     {
-        if (beneficiario.Cpf.Length == 11)
+        var existe = _db.Beneficiarios.Any(b => b.Cpf == beneficiario.Cpf);
+
+        if (!existe)
         {
-            // Mesmo modelo do PlanoServico: a garantia de unicidade é o índice único da
-            // tabela, e esta consulta prévia existe só para recusar o pedido antes de ele
-            // chegar no banco.
-            var existe = _db.Beneficiarios.Any(b => b.Cpf == beneficiario.Cpf);
+            _db.Beneficiarios.Add(beneficiario);
+            await _db.SaveChangesAsync();
 
-            if (!existe)
-            {
-                _db.Beneficiarios.Add(beneficiario);
-                await _db.SaveChangesAsync();
-
-                return Ok(beneficiario);
-            }
-
-            return BadRequest("CPF ja cadastrado");
+            return CreatedAtAction(
+                nameof(Listar),
+                new { id = beneficiario.Id },
+                beneficiario
+            );
         }
 
-        return BadRequest("CPF invalido");
+        return Conflict("CPF ja cadastrado");
     }
+
+    return BadRequest("CPF invalido");
+}
 
     [HttpGet]
     public async Task<IActionResult> Listar()
